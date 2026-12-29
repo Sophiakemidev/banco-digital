@@ -6,6 +6,8 @@ API REST em **Java e Spring Boot** que simula as operações de um banco digital
 
 > **Ambiente de simulação.** Todos os clientes, CPFs e valores são fictícios. Não há integração com nenhum sistema financeiro real.
 
+![Painel do Banco Digital com saldo, ações e extrato](docs/tela-painel.jpg)
+
 ## Objetivo
 
 Aplicar programação orientada a objetos, banco de dados relacional, regras de negócio e testes automatizados em um cenário em que **erro não é aceitável**:
@@ -25,8 +27,9 @@ Aplicar programação orientada a objetos, banco de dados relacional, regras de 
 - Prevenção de transferências duplicadas com `Idempotency-Key`.
 - Proteção contra operações simultâneas, com bloqueio de linha no PostgreSQL.
 - Erros padronizados no formato Problem Details (RFC 9457).
+- Interface web simples e responsiva, servida pela própria aplicação.
 - Documentação interativa com Swagger.
-- 38 testes automatizados, para operações aceitas e recusadas.
+- 39 testes automatizados, para operações aceitas e recusadas.
 
 ## Tecnologias
 
@@ -36,6 +39,7 @@ Aplicar programação orientada a objetos, banco de dados relacional, regras de 
 | Framework | Spring Boot 4 (Web MVC, Data JPA, Security, Validation) |
 | Banco de dados | PostgreSQL 17 com migrações Flyway |
 | Autenticação | JWT (OAuth2 Resource Server, HS256) e senhas com BCrypt |
+| Interface | HTML, CSS e JavaScript, sem framework e sem build |
 | Documentação | springdoc-openapi (Swagger UI) |
 | Testes | JUnit 5, AssertJ, MockMvc |
 | CI | GitHub Actions com PostgreSQL |
@@ -44,9 +48,29 @@ Aplicar programação orientada a objetos, banco de dados relacional, regras de 
 
 Projeto individual.
 
+## Interface web
+
+Ao subir a aplicação, a interface fica em **http://localhost:8080**. Ela usa só a API REST pública do projeto, com o mesmo token JWT, e não tem acesso privilegiado ao banco de dados.
+
+| Login | Celular |
+|---|---|
+| ![Tela de login com opção de entrar com a conta demo](docs/tela-login.jpg) | ![Painel no celular](docs/tela-celular.jpg) |
+
+Detalhes de implementação:
+- **Valores em reais:** aceita `120,00` ou `120.00` e envia o valor ao JSON como texto numérico, sem passar por `float` do JavaScript, para não perder centavos.
+- **Idempotência:** cada transferência ganha uma `Idempotency-Key` (UUID) ao abrir a janela. Se o envio falhar e você tentar de novo, a mesma chave é reaproveitada, e a API nunca executa a transferência duas vezes.
+- **Mensagens de erro:** são as que a API devolve, com o campo inválido destacado.
+- **Sessão:** o token fica só na aba (`sessionStorage`). Se ele expirar, a tela volta para o login.
+
 ## Demonstração: transferência sem saldo
 
 Cenário: a conta da Ana tem **R$ 100,00** e ela tenta transferir **R$ 120,00** para o Bruno.
+
+**Pela interface:** entre com "Preencher com a conta demo", clique em **Transferir** e informe a conta `20000002` e o valor `120,00`.
+
+![Transferência de R$ 120,00 recusada por saldo insuficiente](docs/tela-transferencia-recusada.jpg)
+
+**Pelo terminal:**
 
 ```bash
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=demo   # terminal 1
@@ -90,6 +114,8 @@ src/main/java/com/sophiaakemi/banco/
 ├── comum/           erros de negócio, regras de dinheiro e tratador global de erros
 ├── config/          segurança (JWT) e Swagger
 └── demo/            clientes fictícios para demonstração (perfil "demo")
+
+src/main/resources/static/   interface web (index.html, app/app.css, app/app.js)
 ```
 
 ### Como uma transferência é processada
@@ -152,7 +178,7 @@ psql -d postgres -c "CREATE DATABASE banco_test OWNER banco;"
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=demo
 ```
 
-- API: http://localhost:8080
+- Interface: http://localhost:8080
 - Swagger: http://localhost:8080/swagger-ui.html
 
 As tabelas são criadas automaticamente pelo Flyway.
@@ -232,7 +258,7 @@ HTTP/1.1 201 Created
 ./mvnw test
 ```
 
-São 38 testes, que rodam contra um **PostgreSQL real** (banco `banco_test`) e limpam as tabelas antes de cada caso.
+São 39 testes, que rodam contra um **PostgreSQL real** (banco `banco_test`) e limpam as tabelas antes de cada caso.
 
 | Tipo | Arquivo | O que garante |
 |---|---|---|
@@ -240,6 +266,7 @@ São 38 testes, que rodam contra um **PostgreSQL real** (banco `banco_test`) e l
 | Integração | `AutenticacaoIT` | Cadastro, validações, email duplicado, login errado, token obrigatório |
 | Integração | `OperacoesIT` | Depósito, saque, saque sem saldo, extrato por período (incluindo a virada de dia no fuso de Brasília), paginação e isolamento entre clientes |
 | Integração | `TransferenciaIT` | Transferência aceita, recusada por saldo, duplicada, chave reutilizada, mesma conta, destino inexistente |
+| Integração | `InterfaceWebIT` | As telas abrem sem login, mas os dados continuam exigindo token |
 | Concorrência | `ConcorrenciaIT` | 10 transferências simultâneas de R$ 20 com R$ 100 de saldo: **exatamente 5 passam**, e o saldo final é R$ 0,00. A mesma transferência enviada duas vezes ao mesmo tempo é executada uma vez só, e as duas requisições recebem o mesmo resultado. |
 
 O GitHub Actions roda todos os testes a cada envio, com um PostgreSQL próprio.

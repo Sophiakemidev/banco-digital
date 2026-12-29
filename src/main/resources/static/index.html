@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Banco Digital</title>
+    <meta name="description" content="Interface de um banco digital simulado: saldo, extrato, depósitos, saques e transferências." />
+    <link rel="icon" href="/app/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/app/app.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-logo" viewBox="0 0 24 24"><path d="M3 9h18M5 9v9M12 9v9M19 9v9M2 21h20M12 2l10 5H2z" /></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+      <symbol id="i-in" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7" /></symbol>
+      <symbol id="i-out" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7" /></symbol>
+      <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" /></symbol>
+      <symbol id="i-exit" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></symbol>
+    </svg>
+
+    <main id="tela-entrada" class="entrada" hidden>
+      <section class="entrada__card" aria-labelledby="entrada-titulo">
+        <div class="marca"><svg class="icone"><use href="#i-logo" /></svg>Banco Digital</div>
+        <h1 id="entrada-titulo">Seu dinheiro, com clareza.</h1>
+        <p class="sutil">Ambiente de simulação. Nenhum dado ou valor é real.</p>
+
+        <div class="abas" role="tablist">
+          <button role="tab" id="aba-entrar" aria-selected="true" aria-controls="form-entrar">Entrar</button>
+          <button role="tab" id="aba-cadastro" aria-selected="false" aria-controls="form-cadastro" tabindex="-1">Criar cadastro</button>
+        </div>
+
+        <form id="form-entrar" class="formulario" role="tabpanel" aria-labelledby="aba-entrar" novalidate>
+          <label>Email<input name="email" type="email" autocomplete="username" required /></label>
+          <label>Senha<input name="senha" type="password" autocomplete="current-password" required /></label>
+          <p class="erro" role="alert"></p>
+          <button class="botao botao--primario" type="submit">Entrar</button>
+          <div class="demo">
+            <p><strong>Quer só testar?</strong> Use a cliente fictícia Ana, que tem R$ 100,00 na conta.</p>
+            <button class="botao botao--texto" type="button" id="preencher-demo">Preencher com a conta demo</button>
+          </div>
+        </form>
+
+        <form id="form-cadastro" class="formulario" role="tabpanel" aria-labelledby="aba-cadastro" hidden novalidate>
+          <label>Nome completo<input name="nome" autocomplete="name" required /></label>
+          <label>CPF (fictício)<input name="cpf" inputmode="numeric" placeholder="Somente números" maxlength="14" required /></label>
+          <label>Email<input name="email" type="email" autocomplete="email" required /></label>
+          <label>Senha<input name="senha" type="password" autocomplete="new-password" minlength="8" placeholder="Mínimo de 8 caracteres" required /></label>
+          <p class="erro" role="alert"></p>
+          <button class="botao botao--primario" type="submit">Criar cadastro</button>
+        </form>
+      </section>
+    </main>
+
+    <div id="tela-painel" hidden>
+      <header class="topo">
+        <div class="topo__linha">
+          <div class="marca"><svg class="icone"><use href="#i-logo" /></svg>Banco Digital</div>
+          <span class="selo">Simulação</span>
+          <span class="topo__usuario" id="nome-cliente"></span>
+          <button class="botao botao--fantasma" id="sair"><svg class="icone"><use href="#i-exit" /></svg>Sair</button>
+        </div>
+      </header>
+
+      <main class="painel">
+        <aside class="contas" aria-labelledby="contas-titulo">
+          <div class="secao__titulo">
+            <h2 id="contas-titulo">Minhas contas</h2>
+            <button class="botao botao--fantasma botao--pequeno" id="nova-conta"><svg class="icone"><use href="#i-plus" /></svg>Nova</button>
+          </div>
+          <ul id="lista-contas" class="contas__lista"></ul>
+        </aside>
+
+        <section class="conta" id="conta-detalhe" aria-live="polite"></section>
+      </main>
+    </div>
+
+    <dialog id="janela-operacao" class="janela" aria-labelledby="janela-titulo">
+      <form method="dialog" id="form-operacao" class="formulario" novalidate>
+        <div class="janela__topo">
+          <h2 id="janela-titulo"></h2>
+          <button class="botao botao--icone" value="cancelar" formnovalidate aria-label="Fechar"><svg class="icone"><use href="#i-x" /></svg></button>
+        </div>
+        <p class="sutil" id="janela-subtitulo"></p>
+        <label id="campo-destino">Conta de destino<input name="destino" inputmode="numeric" maxlength="8" placeholder="Ex.: 20000002" /></label>
+        <label>Valor<span class="campo-moeda"><span>R$</span><input name="valor" inputmode="decimal" placeholder="0,00" required /></span></label>
+        <label>Descrição (opcional)<input name="descricao" maxlength="140" /></label>
+        <p class="chave" id="chave-operacao" hidden></p>
+        <p class="erro" role="alert"></p>
+        <button class="botao botao--primario" type="submit" value="confirmar" id="confirmar-operacao">Confirmar</button>
+      </form>
+    </dialog>
+
+    <dialog id="janela-conta" class="janela" aria-labelledby="janela-conta-titulo">
+      <form method="dialog" id="form-conta" class="formulario">
+        <div class="janela__topo">
+          <h2 id="janela-conta-titulo">Abrir nova conta</h2>
+          <button class="botao botao--icone" value="cancelar" formnovalidate aria-label="Fechar"><svg class="icone"><use href="#i-x" /></svg></button>
+        </div>
+        <fieldset class="opcoes">
+          <legend class="sr">Tipo de conta</legend>
+          <label class="opcao"><input type="radio" name="tipo" value="CORRENTE" checked /><span><strong>Conta corrente</strong>Para o dia a dia</span></label>
+          <label class="opcao"><input type="radio" name="tipo" value="POUPANCA" /><span><strong>Poupança</strong>Para guardar dinheiro</span></label>
+        </fieldset>
+        <p class="erro" role="alert"></p>
+        <button class="botao botao--primario" type="submit" value="confirmar">Abrir conta</button>
+      </form>
+    </dialog>
+
+    <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+    <script src="/app/app.js" type="module"></script>
+  </body>
+</html>

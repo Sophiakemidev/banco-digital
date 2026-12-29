@@ -51,6 +51,8 @@ public class SegurancaConfig {
                         .requestMatchers("/auth/**", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**",
                                 "/error")
                         .permitAll()
+
+                        .requestMatchers("/", "/index.html", "/app/**").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(jwt -> { }).authenticationEntryPoint(naoAutenticado))
                 .exceptionHandling(e -> e.authenticationEntryPoint(naoAutenticado))
