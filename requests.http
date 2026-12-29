@@ -1,0 +1,37 @@
+### Requisições de exemplo (extensão REST Client do VS Code ou IntelliJ)
+# Suba a API com: ./mvnw spring-boot:run -Dspring-boot.run.profiles=demo
+@api = http://localhost:8080
+@token = cole-o-token-do-login-aqui
+
+### Login da cliente fictícia Ana
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "ana@exemplo.com", "senha": "senha-demo-123" }
+
+### Minhas contas
+GET {{api}}/contas
+Authorization: Bearer {{token}}
+
+### Saldo
+GET {{api}}/contas/10000001/saldo
+Authorization: Bearer {{token}}
+
+### Extrato de dezembro
+GET {{api}}/contas/10000001/extrato?de=2026-12-01&ate=2026-12-31
+Authorization: Bearer {{token}}
+
+### Depósito
+POST {{api}}/contas/10000001/depositos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "valor": 50.00, "descricao": "Depósito de teste" }
+
+### Transferência (troque a Idempotency-Key a cada nova operação)
+POST {{api}}/transferencias
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Idempotency-Key: 7b1d6f0e-0001
+
+{ "contaOrigem": "10000001", "contaDestino": "20000002", "valor": 25.00, "descricao": "Almoço" }
