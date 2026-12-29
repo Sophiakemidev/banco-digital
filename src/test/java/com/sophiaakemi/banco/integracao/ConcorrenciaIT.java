@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.jayway.jsonpath.JsonPath;
 import com.sophiaakemi.banco.comum.ErroDeNegocio;
 import com.sophiaakemi.banco.transferencia.TransferenciaDtos.TransferenciaRequest;
+import com.sophiaakemi.banco.transferencia.TransferenciaDtos.TransferenciaResponse;
 import com.sophiaakemi.banco.transferencia.TransferenciaService;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -17,7 +18,6 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DataIntegrityViolationException;
 
 class ConcorrenciaIT extends TesteDeIntegracao {
     @Autowired
@@ -58,7 +58,7 @@ class ConcorrenciaIT extends TesteDeIntegracao {
     }
 
     @Test
-    @DisplayName("a mesma transferência enviada duas vezes ao mesmo tempo é executada só uma vez")
+    @DisplayName("a mesma transferência enviada duas vezes ao mesmo tempo é executada uma vez e as duas recebem o mesmo resultado")
     void duplicadaSimultanea() throws Exception {
         String ana = cadastrar("ana@exemplo.com");
         String origem = abrirConta(ana);
@@ -66,17 +66,13 @@ class ConcorrenciaIT extends TesteDeIntegracao {
         String destino = abrirConta(cadastrar("bruno@exemplo.com"));
         Long clienteId = clienteDaConta(origem);
 
-        Callable<Boolean> mesmaTransferencia = () -> {
-            try {
-                transferencias.transferir(clienteId, "clique-duplo",
-                        new TransferenciaRequest(origem, destino, new BigDecimal("30.00"), null));
-                return true;
-            } catch (DataIntegrityViolationException e) {
-                return false;
-            }
-        };
+        Callable<TransferenciaResponse> mesmaTransferencia = () -> transferencias.transferir(clienteId,
+                "clique-duplo", new TransferenciaRequest(origem, destino, new BigDecimal("30.00"), null));
 
-        executarJuntas(List.of(mesmaTransferencia, mesmaTransferencia));
+        List<TransferenciaResponse> respostas = executarJuntas(List.of(mesmaTransferencia, mesmaTransferencia));
+
+        assertThat(respostas.get(0).id()).isEqualTo(respostas.get(1).id());
+        assertThat(respostas).extracting(TransferenciaResponse::repeticao).containsExactlyInAnyOrder(false, true);
 
         assertThat(saldoNoBanco(origem)).isEqualByComparingTo("70.00");
         assertThat(quantidade("transferencias")).isEqualTo(1);

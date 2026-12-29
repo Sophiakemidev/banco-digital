@@ -33,7 +33,7 @@ public class TransferenciaController {
     @Operation(summary = "Transfere entre contas",
             description = "Responde 201 na primeira execução e 200 se a mesma Idempotency-Key for reenviada.")
     public ResponseEntity<TransferenciaResponse> transferir(@AuthenticationPrincipal Jwt jwt,
-            @Parameter(description = "Identificador único da operação, gerado pelo cliente (ex.: um UUID)")
+            @Parameter(required = true, description = "Identificador único da operação, gerado pelo cliente (ex.: um UUID). Reenviar a mesma chave não repete a transferência.")
             @RequestHeader(name = "Idempotency-Key", required = false) String chave,
             @Valid @RequestBody TransferenciaRequest req) {
         TransferenciaResponse resposta = service.transferir(Long.valueOf(jwt.getSubject()), chave, req);

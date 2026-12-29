@@ -18,7 +18,7 @@ Aplicar programação orientada a objetos, banco de dados relacional, regras de 
 - Cadastro de clientes fictícios, com validação de CPF.
 - Autenticação com JWT.
 - Abertura de contas corrente e poupança.
-- Consulta de saldo e de extrato por período, com paginação.
+- Consulta de saldo e de extrato por período (no horário de Brasília), com paginação.
 - Depósitos, saques e transferências entre contas.
 - Controle de acesso: cada cliente só enxerga e movimenta as próprias contas.
 - Validação de valores: positivos, com até 2 casas decimais e até R$ 1.000.000,00 por operação.
@@ -26,7 +26,7 @@ Aplicar programação orientada a objetos, banco de dados relacional, regras de 
 - Proteção contra operações simultâneas, com bloqueio de linha no PostgreSQL.
 - Erros padronizados no formato Problem Details (RFC 9457).
 - Documentação interativa com Swagger.
-- 33 testes automatizados, para operações aceitas e recusadas.
+- 38 testes automatizados, para operações aceitas e recusadas.
 
 ## Tecnologias
 
@@ -94,7 +94,7 @@ src/main/java/com/sophiaakemi/banco/
 
 ### Como uma transferência é processada
 
-1. **Idempotência:** se a `Idempotency-Key` já foi usada pelo cliente, a API devolve a transferência original com HTTP 200, sem executar de novo. Se a chave voltar com outros dados, a resposta é HTTP 409.
+1. **Idempotência:** se a `Idempotency-Key` já foi usada pelo cliente, a API devolve a transferência original com HTTP 200, sem executar de novo. Isso vale também para duas requisições iguais que chegam **ao mesmo tempo**: a restrição `UNIQUE` do banco barra a segunda, e a API responde a ela com a transferência que foi gravada. Se a chave voltar com outros dados, a resposta é HTTP 409.
 2. **Bloqueio:** as duas contas são lidas com `SELECT ... FOR UPDATE`, sempre na mesma ordem para evitar *deadlock*. Pedidos simultâneos esperam a vez.
 3. **Regras:** `Conta.enviarTransferencia()` confere o saldo **antes** de alterar qualquer valor. Se faltar saldo, lança `ErroDeNegocio` e a transação inteira é desfeita.
 4. **Gravação:** a transferência e as duas linhas de extrato são salvas na mesma transação. Ou tudo é gravado, ou nada é.
@@ -163,7 +163,7 @@ As tabelas são criadas automaticamente pelo Flyway.
 |---|---|---|
 | `DB_URL` | `jdbc:postgresql://localhost:5432/banco` | Endereço do banco |
 | `DB_USER` / `DB_PASSWORD` | `banco` / `banco` | Credenciais do banco |
-| `JWT_SECRET` | valor de desenvolvimento | Segredo do token (**obrigatório trocar fora do ambiente local**, com 32 caracteres ou mais) |
+| `JWT_SECRET` | nenhum | Segredo do token, com 32 caracteres ou mais. **Sem ele a API não inicia.** Os perfis `demo` e `test` trazem um segredo próprio só para uso local. |
 
 ### Usuários de demonstração (perfil `demo`)
 
@@ -171,6 +171,8 @@ As tabelas são criadas automaticamente pelo Flyway.
 |---|---|---|---|---|
 | Ana Souza | ana@exemplo.com | senha-demo-123 | 10000001 | R$ 100,00 |
 | Bruno Lima | bruno@exemplo.com | senha-demo-123 | 20000002 | R$ 50,00 |
+
+Os CPFs desses clientes têm dígitos verificadores errados **de propósito**, para nunca coincidirem com o CPF de uma pessoa real. Eles são gravados direto no banco, sem passar pela validação do cadastro.
 
 ## Endpoints
 
@@ -181,7 +183,7 @@ As tabelas são criadas automaticamente pelo Flyway.
 | POST | `/contas` | Abre uma conta (`CORRENTE` ou `POUPANCA`) | Sim |
 | GET | `/contas` | Lista as contas do cliente | Sim |
 | GET | `/contas/{numero}/saldo` | Consulta o saldo | Sim |
-| GET | `/contas/{numero}/extrato?de=&ate=&pagina=&tamanho=` | Extrato por período, do mais recente ao mais antigo | Sim |
+| GET | `/contas/{numero}/extrato?de=&ate=&pagina=&tamanho=` | Extrato por período (datas no horário de Brasília; padrão: últimos 30 dias), do mais recente ao mais antigo | Sim |
 | POST | `/contas/{numero}/depositos` | Faz um depósito | Sim |
 | POST | `/contas/{numero}/saques` | Faz um saque | Sim |
 | POST | `/transferencias` | Transfere entre contas (exige `Idempotency-Key`) | Sim |
@@ -230,15 +232,15 @@ HTTP/1.1 201 Created
 ./mvnw test
 ```
 
-São 33 testes, que rodam contra um **PostgreSQL real** (banco `banco_test`) e limpam as tabelas antes de cada caso.
+São 38 testes, que rodam contra um **PostgreSQL real** (banco `banco_test`) e limpam as tabelas antes de cada caso.
 
 | Tipo | Arquivo | O que garante |
 |---|---|---|
-| Unidade | `ContaTest`, `CpfValidatorTest` | Regras de saldo e de valores, sem Spring nem banco; CPF válido e inválido |
+| Unidade | `ContaTest`, `CpfValidatorTest`, `SegurancaConfigTest` | Regras de saldo e de valores, sem Spring nem banco; CPF válido e inválido; a API não inicia sem segredo JWT forte |
 | Integração | `AutenticacaoIT` | Cadastro, validações, email duplicado, login errado, token obrigatório |
-| Integração | `OperacoesIT` | Depósito, saque, extrato, saque sem saldo e isolamento entre clientes |
+| Integração | `OperacoesIT` | Depósito, saque, saque sem saldo, extrato por período (incluindo a virada de dia no fuso de Brasília), paginação e isolamento entre clientes |
 | Integração | `TransferenciaIT` | Transferência aceita, recusada por saldo, duplicada, chave reutilizada, mesma conta, destino inexistente |
-| Concorrência | `ConcorrenciaIT` | 10 transferências simultâneas de R$ 20 com R$ 100 de saldo: **exatamente 5 passam**, e o saldo final é R$ 0,00. A mesma transferência enviada duas vezes ao mesmo tempo é executada uma vez só. |
+| Concorrência | `ConcorrenciaIT` | 10 transferências simultâneas de R$ 20 com R$ 100 de saldo: **exatamente 5 passam**, e o saldo final é R$ 0,00. A mesma transferência enviada duas vezes ao mesmo tempo é executada uma vez só, e as duas requisições recebem o mesmo resultado. |
 
 O GitHub Actions roda todos os testes a cada envio, com um PostgreSQL próprio.
 

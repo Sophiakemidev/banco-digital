@@ -25,8 +25,9 @@ public class SegurancaConfig {
     private final SecretKey chave;
 
     public SegurancaConfig(@Value("${banco.jwt.segredo}") String segredo) {
-        if (segredo.getBytes(StandardCharsets.UTF_8).length < 32) {
-            throw new IllegalStateException("banco.jwt.segredo precisa ter pelo menos 32 bytes.");
+        if (segredo == null || segredo.getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalStateException("Defina a variável de ambiente JWT_SECRET com pelo menos 32 caracteres "
+                    + "(ou rode com o perfil demo para testar localmente).");
         }
         this.chave = new SecretKeySpec(segredo.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
     }

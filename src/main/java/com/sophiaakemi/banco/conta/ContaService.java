@@ -9,8 +9,9 @@ import com.sophiaakemi.banco.transacao.TransacaoRepository;
 import java.math.BigDecimal;
 import java.security.SecureRandom;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -24,11 +25,14 @@ public class ContaService {
     private final ContaRepository contas;
     private final TransacaoRepository transacoes;
     private final ClienteRepository clientes;
+    private final ZoneId fuso;
 
-    public ContaService(ContaRepository contas, TransacaoRepository transacoes, ClienteRepository clientes) {
+    public ContaService(ContaRepository contas, TransacaoRepository transacoes, ClienteRepository clientes,
+            @Value("${banco.fuso-horario}") String fuso) {
         this.contas = contas;
         this.transacoes = transacoes;
         this.clientes = clientes;
+        this.fuso = ZoneId.of(fuso);
     }
 
     @Transactional
@@ -66,7 +70,7 @@ public class ContaService {
     public ExtratoResponse extrato(Long clienteId, String numero, LocalDate de, LocalDate ate, int pagina,
             int tamanho) {
         Conta conta = buscarDoCliente(clienteId, numero);
-        LocalDate fim = ate != null ? ate : LocalDate.now(ZoneOffset.UTC);
+        LocalDate fim = ate != null ? ate : LocalDate.now(fuso);
         LocalDate inicio = de != null ? de : fim.minusDays(30);
         if (inicio.isAfter(fim)) {
             throw new ErroDeNegocio(HttpStatus.BAD_REQUEST, "PERIODO_INVALIDO",
@@ -74,8 +78,9 @@ public class ContaService {
         }
         Page<Transacao> resultado = transacoes.findByContaIdAndCriadaEmBetweenOrderByCriadaEmDescIdDesc(
                 conta.getId(),
-                inicio.atStartOfDay().atOffset(ZoneOffset.UTC),
-                fim.plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC).minusNanos(1),
+
+                inicio.atStartOfDay(fuso).toOffsetDateTime(),
+                fim.plusDays(1).atStartOfDay(fuso).toOffsetDateTime().minusNanos(1),
                 PageRequest.of(Math.max(pagina, 0), Math.clamp(tamanho, 1, 100)));
         return new ExtratoResponse(conta.getNumero(), conta.getSaldo(),
                 resultado.map(TransacaoResponse::de).getContent(), resultado.getNumber(),

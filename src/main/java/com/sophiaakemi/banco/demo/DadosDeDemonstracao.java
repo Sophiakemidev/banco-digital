@@ -29,8 +29,8 @@ class DadosDeDemonstracao {
                 return;
             }
             String senha = senhas.encode("senha-demo-123");
-            Cliente ana = clientes.save(new Cliente("Ana Souza", "52998224725", "ana@exemplo.com", senha));
-            Cliente bruno = clientes.save(new Cliente("Bruno Lima", "11144477735", "bruno@exemplo.com", senha));
+            Cliente ana = clientes.save(new Cliente("Ana Souza", "12345678900", "ana@exemplo.com", senha));
+            Cliente bruno = clientes.save(new Cliente("Bruno Lima", "98765432199", "bruno@exemplo.com", senha));
 
             Conta contaAna = contas.save(new Conta("10000001", TipoConta.CORRENTE, ana));
             Conta contaBruno = contas.save(new Conta("20000002", TipoConta.CORRENTE, bruno));

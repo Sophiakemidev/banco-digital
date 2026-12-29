@@ -15,7 +15,8 @@ class AutenticacaoIT extends TesteDeIntegracao {
     @DisplayName("cadastro devolve token e não expõe a senha")
     void cadastro() throws Exception {
         mvc.perform(post("/auth/cadastro").contentType(MediaType.APPLICATION_JSON).content("""
-                        {"nome":"Ana","cpf":"52998224725","email":"Ana@Exemplo.com","senha":"senha-segura-123"}"""))
+                        {"nome":"Ana","cpf":"%s","email":"Ana@Exemplo.com","senha":"senha-segura-123"}"""
+                        .formatted(cpfValido())))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.token").isNotEmpty())
                 .andExpect(jsonPath("$.cliente.email").value("ana@exemplo.com"))
