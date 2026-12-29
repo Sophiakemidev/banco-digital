@@ -1,6 +1,6 @@
 # Banco Digital API
 
-![CI](https://github.com/SophiaAkemi1/banco-digital/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/Sophiakemidev/banco-digital/actions/workflows/ci.yml/badge.svg)
 
 API REST em **Java e Spring Boot** que simula as operações de um banco digital: cadastro de clientes, contas, depósitos, saques, transferências, saldo e extrato.
 
